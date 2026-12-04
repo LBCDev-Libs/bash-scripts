@@ -111,13 +111,13 @@ Todos los scripts incluyen `--help`:
 
 ### Para Proyectos Laravel
 
-Los scripts de `laravel/` están diseñados para incluirse en templates de devcontainer:
+Los scripts de `laravel/` se usan desde [ecosistema-lbcdev](https://github.com/LBCDev-Core/ecosistema-lbcdev), que incluye este repo como submódulo:
 
 ```
-docs-proyectos/templates/laravel/.devcontainer/deployment/
-└── scripts/
-    ├── security-check.sh  # ← Copiado desde bash-scripts/laravel/
-    └── security-set.sh    # ← Copiado desde bash-scripts/laravel/
+ecosistema-lbcdev/scripts/lbcdev-scripts/   # ← submódulo de bash-scripts
+└── laravel/
+    ├── security-check.sh
+    └── security-set.sh
 ```
 
 Luego GitHub Actions los copia al servidor durante el deploy.
