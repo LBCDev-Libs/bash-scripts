@@ -261,6 +261,10 @@ else
     WEB_USER="www-data"  # Asumimos www-data para las siguientes verificaciones
 fi
 
+check_ownership "$APP_PATH/storage" "$actual_owner" "$WEB_USER" "storage/"
+check_ownership "$APP_PATH/bootstrap/cache" "$actual_owner" "$WEB_USER" "bootstrap/cache/"
+check_ownership "$APP_PATH/.env" "$actual_owner" "$WEB_USER" ".env"
+
 # --- VERIFICAR PERMISOS DE ESCRITURA ---
 echo -e "${COLOR_BLUE}✍️  Verificando permisos de escritura...${COLOR_RESET}"
 
@@ -384,7 +388,7 @@ if [[ -n "$NGINX_CONFIG" ]]; then
     
     # Verificar bloqueo de extensiones peligrosas
     TOTAL_CHECKS=$((TOTAL_CHECKS + 1))
-    if grep -q 'location.*~.*\\\..*env\|log\|sql\|git\|sh\|bak' "$NGINX_CONFIG"; then
+    if grep -Eq '^([^#]*[;{])?[[:blank:]]*location[[:blank:]]+~\*?[[:blank:]]+[^#[:blank:]]*\\\.(\((\?:)?([^|()[:blank:]]+\|)*)?(env|log|sql|git|sh|bak)([^[:alnum:]_]|\$)' "$NGINX_CONFIG"; then
         echo -e "${COLOR_GREEN}✅ ✓ Bloqueo de extensiones peligrosas (.env, .log, .sql, etc.)${COLOR_RESET}"
         PASSED_CHECKS=$((PASSED_CHECKS + 1))
     else
