@@ -5,6 +5,8 @@ cd -- "${BASH_SOURCE[0]%/*}/.."
 fixtures="$PWD/tests/fixtures"
 APP_PATH="$fixtures/laravel"
 failures=0
+test_config=$(mktemp "$PWD/tests/security-check.XXXXXX")
+trap 'rm -f -- "$test_config"' EXIT
 
 # Ejecuta secciones completas del script, sin su descubrimiento de Nginx
 # ni las comprobaciones que consultan usuarios o permisos del sistema.
@@ -18,23 +20,6 @@ section() {
             inside=true
         fi
     done < "$1"
-}
-
-# Suficiente para las expresiones grep de la sección bajo prueba.
-grep() {
-    local option="$1" pattern="$2" line
-    if [[ "$option" == -q ]]; then
-        pattern=${pattern//\\|/|}
-        pattern=${pattern//\\(/(}
-        pattern=${pattern//\\)/)}
-    fi
-    while IFS= read -r line; do
-        if [[ "$line" =~ $pattern ]]; then
-            [[ "$option" != -E ]] || printf '%s\n' "$line"
-            return 0
-        fi
-    done < "$3"
-    return 1
 }
 
 # Simula un grupo distinto solo para storage/.
@@ -66,6 +51,7 @@ for script in laravel/security-check.sh scripts/security/check_web_security_lara
 
     for site in no-block with-block; do
         output=$(
+            PATH=/usr/bin
             eval "$setup"
             SITE_NAME="$site"
             NGINX_CONFIG="$fixtures/$site.conf"
@@ -77,6 +63,30 @@ for script in laravel/security-check.sh scripts/security/check_web_security_lara
             check 'vhost con bloqueo' '✅ ✓ Bloqueo de extensiones peligrosas' "$output"
         fi
     done
+
+    while IFS='|' read -r description blocked config; do
+        printf '%s\n' "$config" > "$test_config"
+        output=$(
+            PATH=/usr/bin
+            eval "$setup"
+            SITE_NAME="$description"
+            NGINX_CONFIG="$test_config"
+            eval "if [[ -n \"\$NGINX_CONFIG\" ]]; then $nginx"
+        )
+        if [[ "$blocked" == yes ]]; then
+            check "$description" '✅ ✓ Bloqueo de extensiones peligrosas' "$output"
+        else
+            check "$description" 'NO se encontró bloqueo de extensiones peligrosas' "$output"
+        fi
+    done <<'CASES'
+grupo no capturante|yes|location ~* \.(?:env)$ { deny all; }
+server y location en una línea|yes|server { location ~* \.(env|log|sql|git|sh|bak)$ { deny all; } }
+access_log|no|access_log /var/log/x.log;
+location sin modificador regex|no|location / { access_log /var/log/x.log; }
+location comentado|no|  # location ~* \.(env)$ { deny all; }
+server comentado|no|# server { location ~* \.(env)$ { deny all; } }
+comentario dentro de server|no|server { # location ~* \.(env)$ { deny all; }
+CASES
 
     output=$(eval "$setup"; eval "$ownership")
     check 'grupo incorrecto en storage/' 'Grupo es otro-grupo (esperado: www-data)' "$output"

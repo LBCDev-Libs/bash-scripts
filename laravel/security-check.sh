@@ -388,7 +388,7 @@ if [[ -n "$NGINX_CONFIG" ]]; then
     
     # Verificar bloqueo de extensiones peligrosas
     TOTAL_CHECKS=$((TOTAL_CHECKS + 1))
-    if grep -Eq '^[[:blank:]]*location[[:blank:]]+~\*?[[:blank:]]+[^[:blank:]]*\\\.(\(([^|()[:blank:]]+\|)*)?(env|log|sql|git|sh|bak)([|)]|\$)' "$NGINX_CONFIG"; then
+    if grep -Eq '^([^#]*[;{])?[[:blank:]]*location[[:blank:]]+~\*?[[:blank:]]+[^#[:blank:]]*\\\.(\((\?:)?([^|()[:blank:]]+\|)*)?(env|log|sql|git|sh|bak)([^[:alnum:]_]|\$)' "$NGINX_CONFIG"; then
         echo -e "${COLOR_GREEN}✅ ✓ Bloqueo de extensiones peligrosas (.env, .log, .sql, etc.)${COLOR_RESET}"
         PASSED_CHECKS=$((PASSED_CHECKS + 1))
     else
