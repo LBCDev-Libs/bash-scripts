@@ -141,6 +141,23 @@ Luego GitHub Actions los copia al servidor durante el deploy.
 - Validación de dependencias antes de ejecutar
 - Exit codes: 0 (éxito), 1 (error general), 2 (argumentos inválidos)
 
+### Tests
+
+```bash
+bash tests/security-check.sh
+```
+
+- Comprueba la detección del vhost, el bloqueo de extensiones y la comprobación de grupos de `laravel/security-check.sh` (y de su copia antigua `scripts/security/check_web_security_laravel.sh`).
+- Usa los ficheros de `tests/fixtures/`: una app Laravel mínima (`laravel/`) y configuraciones de Nginx de ejemplo (`with-block.conf`, `no-block.conf`).
+- No usa contenedores ni Nginx real. Termina con código distinto de 0 si algún caso falla.
+
+### Límites conocidos de `laravel/security-check.sh`
+
+- **Extensiones peligrosas**: basta con que se bloquee una sola de `env|log|sql|git|sh|bak` para dar la comprobación por buena.
+- **Protección de PHP**: busca `location = /index.php` y `location ~ \.php`, pero el `deny all` solo se busca en todo el fichero; puede ser de otro bloque.
+- **Propietario y grupo**: `check_ownership` solo compara el grupo; el propietario no se verifica.
+- **Sin usuario web o sin privilegios**: si no se ejecuta como root y el usuario web no es el actual, las comprobaciones de escritura en directorios y de lectura de `.env` se dan por buenas por suposición, sin verificarlas. Ejecutar con `sudo` para una comprobación real.
+
 ---
 
 ## 📝 Migración desde `scripts/` (Deprecated)
