@@ -90,11 +90,11 @@ check_ownership() {
     local actual_owner=$(stat -c '%U' "$path" 2>/dev/null || stat -f '%Su' "$path" 2>/dev/null)
     local actual_group=$(stat -c '%G' "$path" 2>/dev/null || stat -f '%Sg' "$path" 2>/dev/null)
     
-    if [[ "$actual_group" == "$expected_group" ]]; then
-        echo -e "${COLOR_GREEN}✅ Grupo es $expected_group${COLOR_RESET}"
+    if [[ "$actual_owner" == "$expected_owner" && "$actual_group" == "$expected_group" ]]; then
+        echo -e "${COLOR_GREEN}✅ $description es de $actual_owner:$actual_group${COLOR_RESET}"
         PASSED_CHECKS=$((PASSED_CHECKS + 1))
     else
-        echo -e "${COLOR_RED}❌ Grupo es $actual_group (esperado: $expected_group)${COLOR_RESET}"
+        echo -e "${COLOR_RED}❌ $description es de $actual_owner:$actual_group (esperado: $expected_owner:$expected_group)${COLOR_RESET}"
         FAILED_CHECKS=$((FAILED_CHECKS + 1))
     fi
 }
@@ -259,6 +259,16 @@ else
     FAILED_CHECKS=$((FAILED_CHECKS + 1))
     TOTAL_CHECKS=$((TOTAL_CHECKS + 1))
     WEB_USER="www-data"  # Asumimos www-data para las siguientes verificaciones
+fi
+
+# Si el código es del usuario web, un fallo de la aplicación permite modificarlo
+TOTAL_CHECKS=$((TOTAL_CHECKS + 1))
+if [[ "$actual_owner" == "$WEB_USER" ]]; then
+    echo -e "${COLOR_RED}❌ El código es de $WEB_USER: la web puede modificarlo${COLOR_RESET}"
+    FAILED_CHECKS=$((FAILED_CHECKS + 1))
+else
+    echo -e "${COLOR_GREEN}✅ El código no es del usuario web${COLOR_RESET}"
+    PASSED_CHECKS=$((PASSED_CHECKS + 1))
 fi
 
 check_ownership "$APP_PATH/storage" "$actual_owner" "$WEB_USER" "storage/"
