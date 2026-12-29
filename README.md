@@ -162,7 +162,7 @@ bash tests/security-check.sh
 
 ## 📝 Migración desde `scripts/` (Deprecated)
 
-La estructura antigua será eliminada. Mapping de scripts:
+La estructura antigua será eliminada cuando los devcontainers que la usan (alias `show-files-clipboard`) pasen a `system/`. Mapping de scripts:
 
 | Antigua Ubicación | Nueva Ubicación |
 |-------------------|-----------------|
