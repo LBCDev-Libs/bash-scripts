@@ -22,10 +22,12 @@ section() {
     done < "$1"
 }
 
-# Simula un grupo distinto solo para storage/.
+# Simula un grupo distinto en storage/ y otro propietario en .env. codigo_de es el dueño del código.
+codigo_de=deploy
 stat() {
     case "$2:$3" in
-        "%U:$APP_PATH"|"%U:$APP_PATH/"*) printf '%s\n' deploy ;;
+        "%U:$APP_PATH/.env") printf '%s\n' www-data ;;
+        "%U:$APP_PATH"|"%U:$APP_PATH/"*) printf '%s\n' "$codigo_de" ;;
         "%G:$APP_PATH/storage") printf '%s\n' otro-grupo ;;
         "%G:$APP_PATH"|"%G:$APP_PATH/"*) printf '%s\n' www-data ;;
         *) return 1 ;;
@@ -89,7 +91,12 @@ comentario dentro de server|no|server { # location ~* \.(env)$ { deny all; }
 CASES
 
     output=$(eval "$setup"; eval "$ownership")
-    check 'grupo incorrecto en storage/' 'Grupo es otro-grupo (esperado: www-data)' "$output"
+    check 'grupo incorrecto en storage/' '❌ storage/ es de deploy:otro-grupo (esperado: deploy:www-data)' "$output"
+    check 'propietario incorrecto en .env' '❌ .env es de www-data:www-data (esperado: deploy:www-data)' "$output"
+    check 'propietario y grupo correctos' '✅ bootstrap/cache/ es de deploy:www-data' "$output"
+    check 'código de otro usuario' '✅ El código no es del usuario web' "$output"
+    output=$(codigo_de=www-data; eval "$setup"; eval "$ownership")
+    check 'código del usuario web' '❌ El código es de www-data' "$output"
 done
 
 printf '\nFallos: %d\n' "$failures"
